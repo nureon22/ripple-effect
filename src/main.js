@@ -127,8 +127,7 @@ export default class RippleEffect {
         let exit;
 
         this.trigger(x, y, (e) => {
-          exit = e;
-          !isKeyPressed && exit();
+          isKeyPressed ? (exit = e) : e();
         });
         window.addEventListener(
           "keyup",
@@ -278,34 +277,35 @@ export default class RippleEffect {
       "width": size + "px",
       "height": size + "px",
       "border-radius": "50%",
-      "opacity": "0",
+      "opacity": this.options.pressedOpacity + "",
       "transform": "translate(-50%, -50%) scale(0)",
-      "transition": `transform ${this.options.duration}ms ${this.options.easing} 0ms, opacity 0ms linear 0ms`,
+      "transition": `transform ${this.options.duration}ms ${this.options.easing} 0ms, opacity ${this.options.duration / 2}ms linear 0ms`,
     });
 
-    const exit = () => {
-      effect.style.transitionDuration = `${this.options.duration}ms, ${this.options.duration / 2}ms`;
+    const exitAnimation = () => {
       effect.style.opacity = "0";
-
-      setTimeout(() => {
-        effect.remove();
-      }, this.options.duration);
     };
 
     await waitAnimationFrame();
     this.wrapper.append(effect);
 
     await waitAnimationFrame();
-    effect.style.opacity = this.options.pressedOpacity + "";
     effect.style.transform = "translate(-50%, -50%) scale(1)";
 
-    window.setTimeout(() => {
-      if (typeof exitFn === "function") {
-        exitFn(exit);
-      } else {
-        exit();
+    effect.addEventListener('transitionend', (event) => {
+      switch (event.propertyName) {
+        case "transform":
+          typeof exitFn == "function" ? exitFn(exitAnimation) : exitAnimation();
+          break;
+        case "opacity":
+          effect.remove();
+          break;
       }
-    }, this.options.duration + this.options.exitdelay);
+    });
+
+    effect.addEventListener('transitioncancel', () => {
+      effect.remove();
+    })
   }
 
   destroy() {
